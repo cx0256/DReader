@@ -198,6 +198,12 @@ void Book::paginate(HDC hdc, HFONT hFont, int textWidthPx, int textHeightPx) {
     int approxCharsPerLine = std::max<int>(8, textWidthPx / (avgW * 2));
     lines.reserve(fullText.size() / (size_t)approxCharsPerLine + 256);
 
+    auto isNoLineStartPunct = [](wchar_t ch) -> bool {
+        static const wchar_t puncts[] = L"，。、！？；：”’）》】」』.,!?;:)]}";
+        for (const wchar_t* p = puncts; *p; ++p) if (ch == *p) return true;
+        return false;
+    };
+
     const wchar_t* data = fullText.data();
     const size_t n = fullText.size();
     size_t pos = 0;
@@ -227,6 +233,15 @@ void Book::paginate(HDC hdc, HFONT hFont, int textWidthPx, int textHeightPx) {
             }
 
             if (curW + cw > textWidthPx && pos > lineStart) {
+                // Chinese kinsoku (避头标点): avoid leaving an orphan punctuation mark at start of next line
+                if (!isSurrogate && isNoLineStartPunct(c) && (pos - lineStart) >= 2 &&
+                    !(data[pos - 1] >= 0xDC00 && data[pos - 1] <= 0xDFFF)) {
+                    --pos;
+                    lines.push_back({ (uint32_t)lineStart, (uint32_t)(pos - lineStart) });
+                    lineStart = pos;
+                    curW = 0;
+                    continue;
+                }
                 lines.push_back({ (uint32_t)lineStart, (uint32_t)(pos - lineStart) });
                 lineStart = pos;
                 curW = 0;

@@ -39,7 +39,15 @@ private:
     void toggleDimText();
     void toggleTransparent();
     void toggleAutoPage();
+    void toggleFontColorScheme();
+    void toggleClickThrough();
+    void togglePureTextMode();
+    void toggleTextShadow();
+    void adjustOpacity(int deltaPct);
+    void showToast(const std::wstring& msg, DWORD durationMs = 1600);
     void showContextMenu(POINT screenPt);
+    void showTrayMenu(POINT screenPt);
+    void updateTrayIcon(bool removeOnly = false);
 
     void cmdOpenFileDialog();
     void cmdAddBookmark();
@@ -49,11 +57,12 @@ private:
     void cmdSettings();
     void saveCurrentBookProgress(bool isAuto);
 
-    void onPaint();
+    void renderLayered();
+    void drawSceneContent(HDC hdc, int w, int h, COLORREF inkColor, bool drawResizeBorder);
     void drawWelcome(HDC hdc, const RECT& rc);
     RECT getTextContentRect() const;
     COLORREF effectiveBgColor() const;
-    COLORREF effectiveColorKey() const;
+    BYTE effectiveAlpha() const;
 
     static MainWindow* s_instance;
     static HHOOK s_mouseHook;
@@ -69,11 +78,17 @@ private:
     Book m_book;
 
     bool m_bossHidden = false;
-    bool m_dimmed = false;
+    bool m_clickThrough = false;
+    bool m_hoverTopBar = false;
     bool m_mouseHiddenNow = false;
     bool m_resizeMode = false;
     bool m_autoPaging = false;
     bool m_inModalOrMenu = false;
     bool m_stateDirty = false;
+    bool m_trayIconAdded = false;
+    UINT m_msgTaskbarCreated = 0;
+    HICON m_trayIcon = nullptr;
+    std::wstring m_toastText;
+    ULONGLONG m_toastUntilTick = 0;
     std::wstring m_lastSearch;
 };

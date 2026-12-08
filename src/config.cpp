@@ -72,6 +72,11 @@ void AppConfig::resetDefaults() {
     fontName = L"宋体";
     fontSize = 10;
     fontColor = RGB(0xEC, 0xEC, 0xEA); // matches original 0xECECEA / 15527148
+    altFontColor = RGB(0x2B, 0x2B, 0x2B);
+    useAltFontColor = false;
+    textOpacity = 100;
+    dimmed = false;
+    textShadow = true;
     useCustomBg = false;
     customBgColor = RGB(0x30, 0x35, 0x36); // original charcoal 0x363530
     windowWidth = 746;
@@ -79,6 +84,7 @@ void AppConfig::resetDefaults() {
     windowX = CW_USEDEFAULT;
     windowY = CW_USEDEFAULT;
     showTitleBar = true;
+    pureTextMode = false;
     mouseHide = false;
     hideTaskbarIcon = false;
     autoOpen = true;
@@ -90,12 +96,14 @@ void AppConfig::resetDefaults() {
 
 void AppConfig::resetHotkeys() {
     middleMouseBoss = true;
-    hkPrevPage  = { 0, '1' };
-    hkNextPage  = { 0, '2' };
-    hkBossKey   = { 0, VK_OEM_3 };
-    hkDimText   = { 4, '3' };
-    hkAddBm     = { 4, '4' };
-    hkHistoryBm = { 4, '5' };
+    hkPrevPage     = { 0, '1' };
+    hkNextPage     = { 0, '2' };
+    hkBossKey      = { 0, VK_OEM_3 };
+    hkDimText      = { 4, '3' };
+    hkAddBm        = { 4, '4' };
+    hkHistoryBm    = { 4, '5' };
+    hkToggleColor  = { 4, '6' };
+    hkClickThrough = { 4, '7' };
 }
 
 static std::wstring trimStr(const std::wstring& s) {
@@ -126,6 +134,11 @@ std::wstring AppConfig::serializeIni() const {
     ss << L"[字体]\r\n"
        << L"字体大小=" << fontSize << L"\r\n"
        << L"字体颜色=" << (unsigned long)fontColor << L"\r\n"
+       << L"备选字体颜色=" << (unsigned long)altFontColor << L"\r\n"
+       << L"使用备选字色=" << (useAltFontColor ? L"真" : L"假") << L"\r\n"
+       << L"文字不透明度=" << textOpacity << L"\r\n"
+       << L"字体变暗=" << (dimmed ? L"真" : L"假") << L"\r\n"
+       << L"文字阴影=" << (textShadow ? L"真" : L"假") << L"\r\n"
        << L"字体名称=" << fontName << L"\r\n"
        << L"使用自定义底色=" << (useCustomBg ? L"真" : L"假") << L"\r\n"
        << L"自定义底色=" << (unsigned long)customBgColor << L"\r\n"
@@ -148,8 +161,13 @@ std::wstring AppConfig::serializeIni() const {
        << L"字符键_增加书签=" << hkAddBm.vk << L"\r\n"
        << L"功能键_历史书签=" << hkHistoryBm.eMod << L"\r\n"
        << L"字符键_历史书签=" << hkHistoryBm.vk << L"\r\n"
+       << L"功能键_切换字色=" << hkToggleColor.eMod << L"\r\n"
+       << L"字符键_切换字色=" << hkToggleColor.vk << L"\r\n"
+       << L"功能键_鼠标穿透=" << hkClickThrough.eMod << L"\r\n"
+       << L"字符键_鼠标穿透=" << hkClickThrough.vk << L"\r\n"
        << L"[其他]\r\n"
        << L"标题栏=" << (showTitleBar ? L"真" : L"假") << L"\r\n"
+       << L"纯字无干扰=" << (pureTextMode ? L"真" : L"假") << L"\r\n"
        << L"贴边隐藏=" << (mouseHide ? L"真" : L"假") << L"\r\n"
        << L"自动更新=假\r\n"
        << L"隐藏图标=" << (hideTaskbarIcon ? L"真" : L"假") << L"\r\n"
@@ -173,10 +191,15 @@ void AppConfig::parseIni(const std::wstring& text) {
         if (v.empty()) continue;
 
         if (k == L"字体大小")         fontSize = std::clamp(parseIntOr(v, fontSize), 6, 48);
-        else if (k == L"字体颜色")    fontColor = (COLORREF)std::stoul(v);
+        else if (k == L"字体颜色")    { try { fontColor = (COLORREF)std::stoul(v); } catch (...) {} }
+        else if (k == L"备选字体颜色") { try { altFontColor = (COLORREF)std::stoul(v); } catch (...) {} }
+        else if (k == L"使用备选字色") useAltFontColor = parseBoolZh(v, useAltFontColor);
+        else if (k == L"文字不透明度") textOpacity = std::clamp(parseIntOr(v, textOpacity), 15, 100);
+        else if (k == L"字体变暗")    dimmed = parseBoolZh(v, dimmed);
+        else if (k == L"文字阴影")    textShadow = parseBoolZh(v, textShadow);
         else if (k == L"字体名称")    fontName = v;
         else if (k == L"使用自定义底色") useCustomBg = parseBoolZh(v, useCustomBg);
-        else if (k == L"自定义底色")  { customBgColor = (COLORREF)std::stoul(v); }
+        else if (k == L"自定义底色")  { try { customBgColor = (COLORREF)std::stoul(v); } catch (...) {} }
         else if (k == L"窗口宽度")    windowWidth = std::clamp(parseIntOr(v, windowWidth), 220, 3840);
         else if (k == L"窗口高度")    windowHeight = std::clamp(parseIntOr(v, windowHeight), 60, 2160);
         else if (k == L"窗口X")       windowX = parseIntOr(v, CW_USEDEFAULT);
@@ -194,7 +217,12 @@ void AppConfig::parseIni(const std::wstring& text) {
         else if (k == L"字符键_增加书签") hkAddBm.vk = (UINT)parseIntOr(v, hkAddBm.vk);
         else if (k == L"功能键_历史书签") hkHistoryBm.eMod = parseIntOr(v, hkHistoryBm.eMod);
         else if (k == L"字符键_历史书签") hkHistoryBm.vk = (UINT)parseIntOr(v, hkHistoryBm.vk);
+        else if (k == L"功能键_切换字色") hkToggleColor.eMod = parseIntOr(v, hkToggleColor.eMod);
+        else if (k == L"字符键_切换字色") hkToggleColor.vk = (UINT)parseIntOr(v, hkToggleColor.vk);
+        else if (k == L"功能键_鼠标穿透") hkClickThrough.eMod = parseIntOr(v, hkClickThrough.eMod);
+        else if (k == L"字符键_鼠标穿透") hkClickThrough.vk = (UINT)parseIntOr(v, hkClickThrough.vk);
         else if (k == L"标题栏")      showTitleBar = parseBoolZh(v, showTitleBar);
+        else if (k == L"纯字无干扰")  pureTextMode = parseBoolZh(v, pureTextMode);
         else if (k == L"贴边隐藏")    mouseHide = parseBoolZh(v, mouseHide);
         else if (k == L"隐藏图标")    hideTaskbarIcon = parseBoolZh(v, hideTaskbarIcon);
         else if (k == L"自动打开")    autoOpen = parseBoolZh(v, autoOpen);

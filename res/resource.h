@@ -16,6 +16,13 @@
 #define ID_CMD_TOGGLE_TOPMOST   1010
 #define ID_CMD_SETTINGS         1011
 #define ID_CMD_EXIT             1012
+#define ID_CMD_TOGGLE_COLOR     1013
+#define ID_CMD_TOGGLE_CLICKTHRU 1014
+#define ID_CMD_TOGGLE_PURETEXT  1015
+#define ID_CMD_TOGGLE_SHADOW    1016
+#define ID_CMD_OPACITY_UP       1017
+#define ID_CMD_OPACITY_DOWN     1018
+#define ID_CMD_TRAY_SHOW_HIDE   1019
 
 // Global Hotkey IDs
 #define HK_PREV_PAGE            2001
@@ -24,6 +31,8 @@
 #define HK_DIM_TEXT             2004
 #define HK_ADD_BOOKMARK         2005
 #define HK_HISTORY_BOOKMARK     2006
+#define HK_TOGGLE_COLOR         2007
+#define HK_CLICK_THROUGH        2008
 
 // Timer IDs
 #define TIMER_MOUSE_HIDE        3001
@@ -36,3 +45,4 @@
 #define WM_APP_DRAWER_JUMP_CHAP (WM_APP + 4)
 #define WM_APP_DRAWER_OPEN_BM   (WM_APP + 5)
 #define WM_APP_DRAWER_DEL_BM    (WM_APP + 6)
+#define WM_APP_TRAY_ICON        (WM_APP + 7)
