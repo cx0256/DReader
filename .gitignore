@@ -1,0 +1,22 @@
+# Build outputs & compiler artifacts
+build/
+*.obj
+*.res
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# IDE / editor files
+.vs/
+.vscode/
+*.user
+*.suo
+*.sln.docstates
+
+# Legacy reader state / local test books
+Ebook.ini
+Bookmark.lst
+*.txt
+*.epub
